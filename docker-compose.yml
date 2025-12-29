@@ -1,0 +1,42 @@
+version: '3.8'
+
+services:
+  starcraft-vnc:
+    image: accetto/ubuntu-vnc-xfce-g3:latest
+    container_name: starcraft-vnc
+    environment:
+      - VNC_PASSWORD=battlenet123
+      - VNC_RESOLUTION=1280x720
+    ports:
+      - "5902:5901"  # VNC port (changed to avoid conflict)
+      - "6080:6901"  # noVNC web interface
+    volumes:
+      - vnc-data:/headless/Desktop
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    container_name: starcraft-redis
+    volumes:
+      - redis-data:/data
+    restart: unless-stopped
+    command: redis-server --appendonly yes --maxmemory 512mb --maxmemory-policy allkeys-lru
+
+  nginx:
+    image: nginx:alpine
+    container_name: starcraft-nginx
+    volumes:
+      - ./nginx/conf.d:/etc/nginx/conf.d:ro
+      - ./ssl:/etc/nginx/ssl:ro
+      - ./web:/usr/share/nginx/html:ro
+    ports:
+      - "80:80"
+      - "443:443"
+    depends_on:
+      - starcraft-vnc
+      - redis
+    restart: unless-stopped
+
+volumes:
+  vnc-data:
+  redis-data:
